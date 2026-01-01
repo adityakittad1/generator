@@ -1,60 +1,70 @@
-export interface PersonalInfo {
-  fullName: string;
+export interface ResumeContact {
+  name: string;
   email: string;
   phone: string;
   location: string;
   linkedin?: string;
+  github?: string;
   portfolio?: string;
-  summary: string;
 }
 
-export interface Experience {
+export interface ResumeExperience {
   id: string;
+  role: string;
   company: string;
-  position: string;
-  location: string;
   startDate: string;
   endDate: string;
-  current: boolean;
-  description: string[];
+  bullets: string[];
 }
 
-export interface Education {
+export interface ResumeEducation {
   id: string;
-  institution: string;
   degree: string;
-  field: string;
-  location: string;
-  startDate: string;
-  endDate: string;
+  institution: string;
+  graduationDate: string;
   gpa?: string;
-  achievements: string[];
 }
 
-export interface Skill {
+export interface ResumeProject {
   id: string;
   name: string;
-  category: string;
+  description: string;
+  technologies: string[];
+  link?: string;
+}
+
+export interface ResumeCertification {
+  id: string;
+  name: string;
+  issuer: string;
+  date: string;
+  credentialId?: string;
 }
 
 export interface ResumeData {
-  personalInfo: PersonalInfo;
-  experience: Experience[];
-  education: Education[];
-  skills: Skill[];
+  contact: ResumeContact;
+  summary: string;
+  experience: ResumeExperience[];
+  education: ResumeEducation[];
+  skills: string[];
+  projects: ResumeProject[];
+  certifications: ResumeCertification[];
 }
 
-export const defaultResumeData: ResumeData = {
-  personalInfo: {
-    fullName: "",
-    email: "",
-    phone: "",
-    location: "",
-    linkedin: "",
-    portfolio: "",
-    summary: "",
+export const emptyResumeData: ResumeData = {
+  contact: {
+    name: '',
+    email: '',
+    phone: '',
+    location: '',
+    linkedin: '',
+    github: '',
+    portfolio: '',
   },
+  summary: '',
   experience: [],
   education: [],
   skills: [],
+  projects: [],
+  certifications: [],
 };
