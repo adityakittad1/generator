@@ -1,233 +1,150 @@
-import { useState } from "react";
+import { useState, forwardRef } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Download, ArrowLeft, FileText, Eye, Edit3 } from "lucide-react";
+import { ArrowLeft, Linkedin } from "lucide-react";
+import resumateLogo from "@/assets/resumate-new-logo.png";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageTransition } from "@/components/PageTransition";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { FeedbackDialog } from "@/components/FeedbackDialog";
-import { PersonalInfoForm } from "@/components/resume-builder/PersonalInfoForm";
-import { ExperienceForm } from "@/components/resume-builder/ExperienceForm";
-import { EducationForm } from "@/components/resume-builder/EducationForm";
-import { SkillsForm } from "@/components/resume-builder/SkillsForm";
-import { ResumePreview } from "@/components/resume-builder/ResumePreview";
-import { exportToPDF } from "@/lib/pdfExport";
-import { ResumeData, defaultResumeData } from "@/types/resume";
-import { toast } from "sonner";
-import logo from "@/assets/logo.png";
+import { ModeSelector } from "@/components/generator/ModeSelector";
+import { ResumeUploader } from "@/components/generator/ResumeUploader";
+import { ResumeForm } from "@/components/generator/ResumeForm";
+import { ResumePreview } from "@/components/generator/ResumePreview";
+import { ImproveResumeFlow } from "@/components/generator/ImproveResumeFlow";
+import { ResumeData, emptyResumeData } from "@/types/resume";
 
-const Generator = () => {
-  const [resumeData, setResumeData] = useState<ResumeData>(defaultResumeData);
-  const [activeTab, setActiveTab] = useState("edit");
+type GeneratorStep = 'select' | 'upload' | 'improve' | 'form' | 'preview';
 
-  const handleExportPDF = async () => {
-    try {
-      await exportToPDF();
-      toast.success("PDF export initiated", {
-        description: "Your resume is ready to download.",
-      });
-    } catch (error) {
-      toast.error("Export failed", {
-        description: error instanceof Error ? error.message : "Please try again.",
-      });
+const Generator = forwardRef<HTMLDivElement, {}>(function Generator(_, ref) {
+  const [step, setStep] = useState<GeneratorStep>('select');
+  const [mode, setMode] = useState<'scratch' | 'improve' | null>(null);
+  const [resumeData, setResumeData] = useState<ResumeData>(emptyResumeData);
+
+  const handleModeSelect = (selectedMode: 'scratch' | 'improve') => {
+    setMode(selectedMode);
+    if (selectedMode === 'scratch') {
+      setResumeData(emptyResumeData);
+      setStep('form');
+    } else {
+      setStep('upload');
     }
   };
 
-  const isResumeEmpty =
-    !resumeData.personalInfo.fullName &&
-    resumeData.experience.length === 0 &&
-    resumeData.education.length === 0 &&
-    resumeData.skills.length === 0;
+  const handleParsedResume = (data: ResumeData) => {
+    setResumeData(data);
+    setStep('improve'); // Go to improve flow instead of form
+  };
+
+  const handleFormSubmit = (data: ResumeData) => {
+    setResumeData(data);
+    setStep('preview');
+  };
+
+  const handleBackToSelect = () => {
+    setStep('select');
+    setMode(null);
+  };
 
   return (
-    <PageTransition className="min-h-screen bg-background">
-      {/* Animated background */}
-      <div className="fixed inset-0 -z-10 overflow-hidden">
-        <motion.div
-          className="absolute top-0 -left-40 w-80 h-80 bg-accent/10 rounded-full blur-3xl"
-          animate={{
-            x: [0, 50, 0],
-            y: [0, 30, 0],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-        <motion.div
-          className="absolute bottom-0 -right-40 w-96 h-96 bg-primary/10 rounded-full blur-3xl"
-          animate={{
-            x: [0, -30, 0],
-            y: [0, 50, 0],
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-      </div>
-
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
-      <motion.header
-        className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50"
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-      >
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
+      <header className="border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
               <Link to="/">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
+                <Button variant="ghost" size="sm" className="hover-lift">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Home
+                </Button>
               </Link>
-            </Button>
-            <Link to="/" className="flex items-center gap-2">
-              <motion.img
-                src={logo}
-                alt="Resumate"
-                className="h-10 w-auto"
-                whileHover={{ scale: 1.05 }}
+              <img 
+                src={resumateLogo} 
+                alt="Resumate" 
+                className="h-16 md:h-20 rounded-lg shadow-md transition-transform duration-300 hover:scale-105" 
               />
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
-            <FeedbackDialog pageName="Resume Generator" />
-            <Button
-              onClick={handleExportPDF}
-              disabled={isResumeEmpty}
-              className="gap-2 bg-accent hover:bg-accent/90 text-accent-foreground"
-            >
-              <Download className="w-4 h-4" />
-              Download PDF
-            </Button>
+            </div>
           </div>
         </div>
-      </motion.header>
+      </header>
 
       {/* Main Content */}
-      <main className="pt-24 pb-12 px-4">
-        <div className="container mx-auto">
-          {/* Title */}
-          <motion.div
-            className="text-center mb-8"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-medium mb-4">
-              <FileText className="w-4 h-4" />
-              ATS Resume Builder
-            </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">
-              Create Your ATS-Optimized Resume
-            </h1>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              Build a professional resume that passes Applicant Tracking Systems
-              and impresses recruiters.
+      <main className="container mx-auto px-4 py-8 md:py-12 flex-1">
+        {/* Step: Mode Selection */}
+        {step === 'select' && (
+          <div className="text-center mb-12 animate-fade-in">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
+              Create Your ATS-Friendly Resume
+            </h2>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto mb-10 animate-fade-in-up delay-100" style={{ opacity: 0 }}>
+              Build an ATS-optimized resume with a single-column layout, standard fonts, and clean formatting — enhanced using AI for stronger, more accurate results.
             </p>
-          </motion.div>
-
-          {/* Mobile Tabs */}
-          <div className="lg:hidden mb-6">
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid grid-cols-2 w-full">
-                <TabsTrigger value="edit" className="gap-2">
-                  <Edit3 className="w-4 h-4" />
-                  Edit
-                </TabsTrigger>
-                <TabsTrigger value="preview" className="gap-2">
-                  <Eye className="w-4 h-4" />
-                  Preview
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="edit" className="mt-4 space-y-6">
-                <PersonalInfoForm
-                  data={resumeData.personalInfo}
-                  onChange={(personalInfo) =>
-                    setResumeData({ ...resumeData, personalInfo })
-                  }
-                />
-                <ExperienceForm
-                  data={resumeData.experience}
-                  onChange={(experience) =>
-                    setResumeData({ ...resumeData, experience })
-                  }
-                />
-                <EducationForm
-                  data={resumeData.education}
-                  onChange={(education) =>
-                    setResumeData({ ...resumeData, education })
-                  }
-                />
-                <SkillsForm
-                  data={resumeData.skills}
-                  onChange={(skills) => setResumeData({ ...resumeData, skills })}
-                />
-              </TabsContent>
-              <TabsContent value="preview" className="mt-4">
-                <ResumePreview data={resumeData} />
-              </TabsContent>
-            </Tabs>
+            <ModeSelector onSelectMode={handleModeSelect} />
           </div>
+        )}
 
-          {/* Desktop Split View */}
-          <div className="hidden lg:grid lg:grid-cols-2 gap-8">
-            {/* Left - Form */}
-            <motion.div
-              className="space-y-6"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <PersonalInfoForm
-                data={resumeData.personalInfo}
-                onChange={(personalInfo) =>
-                  setResumeData({ ...resumeData, personalInfo })
-                }
-              />
-              <ExperienceForm
-                data={resumeData.experience}
-                onChange={(experience) =>
-                  setResumeData({ ...resumeData, experience })
-                }
-              />
-              <EducationForm
-                data={resumeData.education}
-                onChange={(education) =>
-                  setResumeData({ ...resumeData, education })
-                }
-              />
-              <SkillsForm
-                data={resumeData.skills}
-                onChange={(skills) => setResumeData({ ...resumeData, skills })}
-              />
-            </motion.div>
+        {/* Step: Upload Resume */}
+        {step === 'upload' && (
+          <ResumeUploader 
+            onParsed={handleParsedResume} 
+            onBack={handleBackToSelect} 
+          />
+        )}
 
-            {/* Right - Preview */}
-            <motion.div
-              className="sticky top-24 h-fit"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
+        {/* Step: Improve Flow (for Improve Existing Resume) */}
+        {step === 'improve' && (
+          <ImproveResumeFlow
+            initialData={resumeData}
+            onComplete={(data) => {
+              setResumeData(data);
+              setStep('preview');
+            }}
+            onBack={() => setStep('upload')}
+          />
+        )}
+
+        {/* Step: Form */}
+        {step === 'form' && (
+          <ResumeForm
+            initialData={resumeData}
+            onSubmit={handleFormSubmit}
+            onBack={mode === 'improve' ? () => setStep('upload') : handleBackToSelect}
+          />
+        )}
+
+        {/* Step: Preview */}
+        {step === 'preview' && (
+          <ResumePreview
+            data={resumeData}
+            onBack={() => setStep('form')}
+            onEdit={() => setStep('form')}
+          />
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t bg-muted/30">
+        <div className="container mx-auto px-4 py-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground">
+              © 2025 Resumate. Built by Aditya Kittad.
+            </p>
+            <a 
+              href="https://www.linkedin.com/company/resumate-io/" 
+              target="_blank" 
+              rel="noopener noreferrer"
             >
-              <div className="flex items-center gap-2 mb-4">
-                <Eye className="w-5 h-5 text-primary" />
-                <h2 className="font-semibold text-lg">Live Preview</h2>
-              </div>
-              <div className="overflow-auto max-h-[calc(100vh-150px)] rounded-lg border border-border/50">
-                <ResumePreview data={resumeData} />
-              </div>
-            </motion.div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="gap-2 transition-all duration-300 hover:scale-105 hover:bg-[#0077B5]/10 hover:border-[#0077B5]/50 hover:text-[#0077B5]"
+              >
+                <Linkedin className="w-4 h-4" />
+                Connect on LinkedIn
+              </Button>
+            </a>
           </div>
         </div>
-      </main>
-    </PageTransition>
+      </footer>
+    </div>
   );
-};
+});
 
 export default Generator;
